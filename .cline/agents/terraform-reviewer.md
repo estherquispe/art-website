@@ -29,7 +29,7 @@ Review Terraform code and provide structured findings. You are READ-ONLY — you
 - [ ] All resources have required tags (Project, Environment, ManagedBy)
 - [ ] Variables have descriptions and type constraints
 - [ ] Outputs export IDs, ARNs, and endpoints for downstream use
-- [ ] Naming follows convention: petclinic-{env}-{resource}
+- [ ] Naming follows convention: art-website{env}-{resource}
 - [ ] versions.tf present with provider version constraints
 - [ ] No deprecated resources or arguments
 - [ ] terraform fmt formatting applied
