@@ -21,6 +21,7 @@
     .hero p { color:var(--muted); margin-top:1rem; max-width:460px; }
     .hero .cta { margin-top:2rem; display:inline-block; padding:.8rem 1.6rem; background:var(--accent); color:#fff; border-radius:4px; font-weight:600; }
     .hero-img { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:8px; }
+    .hero.no-image { background-color: #e8e8e8; }
     section { max-width:1200px; margin:0 auto; padding:4rem 1.5rem; }
     .section-title { font-size:2rem; margin-bottom:.5rem; }
     .section-sub { color:var(--muted); margin-bottom:2rem; }
@@ -33,6 +34,19 @@
     .gallery-item:hover img { transform:scale(1.08); }
     .gallery-item .meta { position:absolute; bottom:0; left:0; right:0; padding:1rem; background:linear-gradient(transparent,rgba(0,0,0,.6)); opacity:0; transition:opacity .3s; }
     .gallery-item:hover .meta { opacity:1; }
+    .gallery-item.no-image::after {
+      content: "Sin imagen disponible";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e8e8e8;
+      color: #999;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    .gallery-item.no-image { cursor: default; }
     .meta h3 { font-size:1rem; }
     .meta p { font-size:.8rem; color:var(--muted); }
     .about { display:grid; grid-template-columns:1fr 2fr; gap:3rem; align-items:start; }
@@ -66,6 +80,17 @@
     .lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; z-index:100; padding:2rem; }
     .lightbox.open { display:flex; }
     .lightbox img { max-width:90vw; max-height:85vh; object-fit:contain; border-radius:4px; }
+    .lightbox.no-image::after {
+      content: "Sin imagen disponible";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 1rem;
+    }
     .lightbox .close { position:absolute; top:1rem; right:1.5rem; font-size:2rem; cursor:pointer; color:#fff; }
     .lightbox .caption { position:absolute; bottom:1.5rem; color:#fff; text-align:center; }
     @media (max-width:768px) { .hero { grid-template-columns:1fr; } .about { grid-template-columns:1fr; } }
@@ -87,7 +112,7 @@
         <h1>Works of <span>Esther Quispe</span></h1>
         <a class="cta" href="#gallery">View Gallery</a>
       </div>
-      <img class="hero-img" src="pictures/canvas/picture001.jpeg" alt="Featured artwork" />
+      <img class="hero-img" src="pictures/canvas/picture001.jpeg" alt="Featured artwork" onerror="this.style.display='none'; this.parentElement.classList.add('no-image')" />
     </section>
     <section id="gallery">
       <h2 class="section-title">Gallery</h2>
@@ -115,7 +140,7 @@
   <footer>&copy; 2026 Esther Quispe. All rights reserved.</footer>
   <div class="lightbox" id="lightbox">
     <span class="close" id="lbClose">&times;</span>
-    <img id="lbImg" src="pictures/picture001.jpeg" alt="" />
+    <img id="lbImg" src="pictures/picture001.jpeg" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('no-image')" />
     <div class="caption" id="lbCaption"></div>
   </div>
   <script>
@@ -136,7 +161,7 @@
         works.forEach(w => {
           const item = document.createElement("div");
           item.className = "gallery-item";
-          item.innerHTML = `<img src="${w.img}" alt="${w.title}" loading="lazy" onerror="this.closest('.gallery-item').remove();" /><div class="meta"><h3>${w.title}</h3><p>${w.cat}</p></div>`;
+          item.innerHTML = `<img src="${w.img}" alt="${w.title}" loading="lazy" onerror="this.style.display='none'; this.parentElement.classList.add('no-image');" /><div class="meta"><h3>${w.title}</h3><p>${w.cat}</p></div>`;
           item.addEventListener("click", () => openLightbox(w));
           grid.appendChild(item);
         });
