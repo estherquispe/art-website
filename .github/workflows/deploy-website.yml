@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'website/**'
+      - 'website/index.html'
   workflow_dispatch:
 
 permissions:
@@ -29,11 +29,13 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Sync website to S3
+      # Upload ONLY index.html. Never use `aws s3 sync --delete` here: the
+      # images live in the bucket (pictures/...) but not in this repo, so
+      # --delete would wipe them.
+      - name: Upload index.html to S3
         run: |
-          aws s3 sync website/ s3://${{ env.S3_BUCKET }}/ \
-            --delete \
-            --exclude "Dockerfile" \
+          aws s3 cp website/index.html s3://${{ env.S3_BUCKET }}/index.html \
+            --content-type "text/html; charset=utf-8" \
             --cache-control "public, max-age=300"
 
       - name: Invalidate CloudFront (if applicable)

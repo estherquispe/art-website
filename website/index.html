@@ -21,7 +21,6 @@
     .hero p { color:var(--muted); margin-top:1rem; max-width:460px; }
     .hero .cta { margin-top:2rem; display:inline-block; padding:.8rem 1.6rem; background:var(--accent); color:#fff; border-radius:4px; font-weight:600; }
     .hero-img { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:8px; }
-    .hero.no-image { background-color: #e8e8e8; }
     section { max-width:1200px; margin:0 auto; padding:4rem 1.5rem; }
     .section-title { font-size:2rem; margin-bottom:.5rem; }
     .section-sub { color:var(--muted); margin-bottom:2rem; }
@@ -34,19 +33,6 @@
     .gallery-item:hover img { transform:scale(1.08); }
     .gallery-item .meta { position:absolute; bottom:0; left:0; right:0; padding:1rem; background:linear-gradient(transparent,rgba(0,0,0,.6)); opacity:0; transition:opacity .3s; }
     .gallery-item:hover .meta { opacity:1; }
-    .gallery-item.no-image::after {
-      content: "Sin imagen disponible";
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #e8e8e8;
-      color: #999;
-      font-size: 0.9rem;
-      text-align: center;
-    }
-    .gallery-item.no-image { cursor: default; }
     .meta h3 { font-size:1rem; }
     .meta p { font-size:.8rem; color:var(--muted); }
     .about { display:grid; grid-template-columns:1fr 2fr; gap:3rem; align-items:start; }
@@ -80,17 +66,6 @@
     .lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; z-index:100; padding:2rem; }
     .lightbox.open { display:flex; }
     .lightbox img { max-width:90vw; max-height:85vh; object-fit:contain; border-radius:4px; }
-    .lightbox.no-image::after {
-      content: "Sin imagen disponible";
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0, 0, 0, 0.55);
-      color: #fff;
-      font-size: 1rem;
-    }
     .lightbox .close { position:absolute; top:1rem; right:1.5rem; font-size:2rem; cursor:pointer; color:#fff; }
     .lightbox .caption { position:absolute; bottom:1.5rem; color:#fff; text-align:center; }
     @media (max-width:768px) { .hero { grid-template-columns:1fr; } .about { grid-template-columns:1fr; } }
@@ -112,7 +87,7 @@
         <h1>Works of <span>Esther Quispe</span></h1>
         <a class="cta" href="#gallery">View Gallery</a>
       </div>
-      <img class="hero-img" src="pictures/canvas/picture001.jpeg" alt="Featured artwork" onerror="this.style.display='none'; this.parentElement.classList.add('no-image')" />
+      <img class="hero-img" src="pictures/canvas/20261105_094449.jpg" alt="Featured artwork" />
     </section>
     <section id="gallery">
       <h2 class="section-title">Gallery</h2>
@@ -140,11 +115,11 @@
   <footer>&copy; 2026 Esther Quispe. All rights reserved.</footer>
   <div class="lightbox" id="lightbox">
     <span class="close" id="lbClose">&times;</span>
-    <img id="lbImg" src="pictures/picture001.jpeg" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('no-image')" />
+    <img id="lbImg" src="pictures/picture001.jpeg" alt="" />
     <div class="caption" id="lbCaption"></div>
   </div>
   <script>
-      const canvasFiles = ["picture001.jpeg", "picture002.jpeg", "picture003.jpeg", "picture004.jpeg", "picture005.jpeg", "picture006.jpeg"];
+      const canvasFiles = ["20261105_094441.jpg", "20261105_094449.jpg", "20261105_094456.jpg", "20261105_094503.jpg", "20261105_094522.jpg"];
       const paperFiles = ["20261102_175824.jpg", "20261102_175858.jpg", "20261102_175926.jpg", "20261102_175958.jpg", "20261102_180015.jpg", "20261102_180032.jpg", "20261102_180052.jpg", "20261102_180120.jpg", "20261102_180133.jpg", "20261102_180138.jpg", "20261102_180221.jpg", "20261102_180244.jpg", "20261102_180322.jpg", "20261102_180353.jpg", "20261102_180433.jpg", "20261102_180436.jpg", "20261102_180459.jpg", "20261102_180516.jpg", "20261102_180547.jpg", "20261102_180559.jpg", "20261102_180633.jpg", "20261102_180704.jpg", "20261102_180707.jpg", "20261102_180738.jpg", "20261102_180811.jpg", "20261102_180839.jpg", "20261102_181112.jpg", "20261102_181129.jpg", "20261102_181146.jpg", "20261102_181210.jpg", "20261102_181301.jpg", "20261102_181325.jpg", "20261102_181357.jpg", "20261102_181405.jpg", "20261102_181510.jpg", "20261102_181555.jpg", "20261102_181902.jpg", "20261102_181905.jpg", "20261102_182016.jpg", "20261102_182053.jpg", "20261102_182530.jpg", "20261102_182559.jpg", "20261102_182623.jpg"];
       const canvasWorks = canvasFiles.map(f => ({ title: f, cat: "Canvas", img: "pictures/canvas/" + f }));
       const treesWorks = ["20261102_180704.jpg", "20261102_180738.jpg", "20261102_181112.jpg", "20261102_181129.jpg", "20261102_181146.jpg", "20261102_181210.jpg", "20261102_181301.jpg", "20261102_181555.jpg", "20261102_182016.jpg", "20261102_182053.jpg"].map(f => ({ title: f, cat: "Trees", img: "pictures/paper/Trees/" + f }));
@@ -161,7 +136,7 @@
         works.forEach(w => {
           const item = document.createElement("div");
           item.className = "gallery-item";
-          item.innerHTML = `<img src="${w.img}" alt="${w.title}" loading="lazy" onerror="this.style.display='none'; this.parentElement.classList.add('no-image');" /><div class="meta"><h3>${w.title}</h3><p>${w.cat}</p></div>`;
+          item.innerHTML = `<img src="${w.img}" alt="${w.title}" loading="lazy" onerror="this.closest('.gallery-item').remove();" /><div class="meta"><h3>${w.title}</h3><p>${w.cat}</p></div>`;
           item.addEventListener("click", () => openLightbox(w));
           grid.appendChild(item);
         });
