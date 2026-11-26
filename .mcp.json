@@ -16,7 +16,7 @@
         "awslabs.aws-pricing-mcp-server@latest"
       ],
       "env": {
-        "AWS_PROFILE": "default",
+        "AWS_PROFILE": "art-website",
         "AWS_REGION": "us-east-1",
         "FASTMCP_LOG_LEVEL": "ERROR"
       }

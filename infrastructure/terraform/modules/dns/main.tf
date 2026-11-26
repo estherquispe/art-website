@@ -67,6 +67,71 @@ data "aws_cloudfront_cache_policy" "caching_optimized" {
   name = "Managed-CachingOptimized"
 }
 
+# Security headers added to every response (free)
+resource "aws_cloudfront_response_headers_policy" "security" {
+  name    = "${replace(var.domain_name, ".", "-")}-security-headers"
+  comment = "Security headers for ${var.domain_name}"
+
+  security_headers_config {
+    # Browsers only use HTTPS for this site for 2 years
+    strict_transport_security {
+      access_control_max_age_sec = 63072000
+      include_subdomains         = true
+      override                   = true
+    }
+
+    # Don't guess file types (blocks some file-upload/MIME tricks)
+    content_type_options {
+      override = true
+    }
+
+    # No other site can show this site inside a frame (clickjacking)
+    frame_options {
+      frame_option = "DENY"
+      override     = true
+    }
+
+    # Send only the domain, not the full URL, when visitors follow a link
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+
+    # Only load content from this site. 'unsafe-inline' is needed because
+    # index.html has its CSS, JavaScript and an onerror handler inline.
+    content_security_policy {
+      content_security_policy = join("; ", [
+        "default-src 'self'",
+        "img-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "script-src 'self' 'unsafe-inline'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "upgrade-insecure-requests",
+      ])
+      override = true
+    }
+  }
+
+  # Turn off browser features the site doesn't use
+  custom_headers_config {
+    items {
+      header   = "Permissions-Policy"
+      value    = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+      override = true
+    }
+  }
+
+  # Don't reveal the backend technology
+  remove_headers_config {
+    items {
+      header = "Server"
+    }
+  }
+}
+
 # CloudFront distribution in front of the private S3 bucket
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
@@ -81,12 +146,13 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   default_cache_behavior {
-    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "s3-bucket"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
-    viewer_protocol_policy = "redirect-to-https"
-    compress               = true
+    allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "s3-bucket"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+    viewer_protocol_policy     = "redirect-to-https"
+    compress                   = true
   }
 
   restrictions {

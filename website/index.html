@@ -115,18 +115,17 @@
   <footer>&copy; This website is constructed using AWS Cloud</footer>
   <div class="lightbox" id="lightbox">
     <span class="close" id="lbClose">&times;</span>
-    <img id="lbImg" src="pictures/picture001.jpeg" alt="" />
+    <img id="lbImg" alt="" />
     <div class="caption" id="lbCaption"></div>
   </div>
   <script>
       const canvasFiles = ["20261105_094441.jpg", "20261105_094449.jpg", "20261105_094456.jpg", "20261105_094503.jpg", "20261105_094522.jpg"];
-      const paperFiles = ["20261102_175824.jpg", "20261102_175858.jpg", "20261102_175926.jpg", "20261102_175958.jpg", "20261102_180015.jpg", "20261102_180032.jpg", "20261102_180052.jpg", "20261102_180120.jpg", "20261102_180133.jpg", "20261102_180138.jpg", "20261102_180221.jpg", "20261102_180244.jpg", "20261102_180322.jpg", "20261102_180353.jpg", "20261102_180433.jpg", "20261102_180436.jpg", "20261102_180459.jpg", "20261102_180516.jpg", "20261102_180547.jpg", "20261102_180559.jpg", "20261102_180633.jpg", "20261102_180704.jpg", "20261102_180707.jpg", "20261102_180738.jpg", "20261102_180811.jpg", "20261102_180839.jpg", "20261102_181112.jpg", "20261102_181129.jpg", "20261102_181146.jpg", "20261102_181210.jpg", "20261102_181301.jpg", "20261102_181325.jpg", "20261102_181357.jpg", "20261102_181405.jpg", "20261102_181510.jpg", "20261102_181555.jpg", "20261102_181902.jpg", "20261102_181905.jpg", "20261102_182016.jpg", "20261102_182053.jpg", "20261102_182530.jpg", "20261102_182559.jpg", "20261102_182623.jpg"];
       const canvasWorks = canvasFiles.map(f => ({ title: f, cat: "Canvas", img: "pictures/canvas/" + f }));
-      const treesWorks = ["20261102_180704.jpg", "20261102_180738.jpg", "20261102_181112.jpg", "20261102_181129.jpg", "20261102_181146.jpg", "20261102_181210.jpg", "20261102_181301.jpg", "20261102_181555.jpg", "20261102_182016.jpg", "20261102_182053.jpg"].map(f => ({ title: f, cat: "Trees", img: "pictures/paper/Trees/" + f }));
-      const flowersWorks = ["20261102_175926.jpg", "20261102_175958.jpg", "20261102_180015.jpg", "20261102_180032.jpg", "20261102_180120.jpg"].map(f => ({ title: f, cat: "Flowers", img: "pictures/paper/Flowers/" + f }));
+      const treesWorks = ["20261102_181146.jpg", "20261102_181210.jpg", "20261102_181301.jpg", "20261102_182016.jpg", "20261102_182053.jpg"].map(f => ({ title: f, cat: "Trees", img: "pictures/paper/Trees/" + f }));
+      const flowersWorks = ["20261102_175926.jpg", "20261102_175958.jpg", "20261102_180015.jpg", "20261102_180032.jpg"].map(f => ({ title: f, cat: "Flowers", img: "pictures/paper/Flowers/" + f }));
       const landscapesWorks = ["20261102_180322.jpg", "20261102_180811.jpg", "20261102_181357.jpg", "20261102_181510.jpg", "20261102_182530.jpg"].map(f => ({ title: f, cat: "Landscapes", img: "pictures/paper/Landscapes/" + f }));
-      const patagoniaWorks = ["20261102_180133.jpg", "20261102_180353.jpg", "20261102_180547.jpg", "20261102_180559.jpg", "20261102_180633.jpg", "20261102_180839.jpg", "20261102_181902.jpg"].map(f => ({ title: f, cat: "Patagonia", img: "pictures/paper/Patagonia/" + f }));
-      const fruitsWorks = ["20261102_175824.jpg", "20261102_180052.jpg", "20261102_180221.jpg", "20261102_180244.jpg", "20261102_180433.jpg", "20261102_180459.jpg", "20261102_181325.jpg", "20261102_182559.jpg", "20261102_182623.jpg"].map(f => ({ title: f, cat: "Fruits", img: "pictures/paper/Fruits/" + f }));
+      const patagoniaWorks = ["20261102_180133.jpg", "20261102_180633.jpg", "20261102_180839.jpg", "20261102_181902.jpg"].map(f => ({ title: f, cat: "Patagonia", img: "pictures/paper/Patagonia/" + f }));
+      const fruitsWorks = ["20261102_175824.jpg", "20261102_180052.jpg", "20261102_180221.jpg", "20261102_180244.jpg", "20261102_182559.jpg"].map(f => ({ title: f, cat: "Fruits", img: "pictures/paper/Fruits/" + f }));
       const lightbox = document.getElementById("lightbox");
       const lbImg = document.getElementById("lbImg");
       const lbCaption = document.getElementById("lbCaption");
