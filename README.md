@@ -12,8 +12,9 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 
 1. A `git push` to `main` that changes `website/index.html` triggers the **GitHub Actions** workflow [`deploy-website.yml`](.github/workflows/deploy-website.yml).
 2. The workflow authenticates with an **OIDC token**. AWS has no long-lived access keys stored in GitHub.
-3. The **IAM OIDC Provider** validates the token and the workflow assumes the **IAM deploy role**. The role only trusts this repository's `main` branch and only allows S3 object operations on the website bucket.
+3. The **IAM OIDC Provider** validates the token and the workflow assumes the **IAM deploy role**. The role only trusts this repository's `main` branch. It can only upload/read objects in the website bucket and invalidate the site's CloudFront distribution.
 4. The workflow uploads `index.html` to the **S3 bucket** `estherquispe.click` with `aws s3 cp`.
+5. The workflow invalidates the **CloudFront** cache for `/index.html` and `/`, so visitors see the new version right away.
 
 > The images live only in the bucket (`pictures/...`), not in this repo. That is why the workflow uploads only `index.html` and never uses `aws s3 sync --delete`.
 
@@ -21,14 +22,14 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 
 1. The visitor's browser resolves `estherquispe.click` in **Route 53** (an A alias record pointing to CloudFront).
 2. **CloudFront** serves the site over HTTPS, using a TLS certificate from **AWS Certificate Manager** (DNS validated). HTTP requests are redirected to HTTPS, and responses are cached and compressed.
-3. CloudFront fetches the content from the **S3 static website endpoint** (HTTP origin).
+3. CloudFront fetches the content from the **private S3 bucket** over HTTPS, signing each request with **Origin Access Control (OAC)**. The bucket blocks all public access, so the content can only be reached through CloudFront.
 
 ### AWS services
 
 | Service | Purpose |
 |---------|---------|
-| Amazon S3 | Static website hosting (`index.html` + `pictures/`) |
-| Amazon CloudFront | CDN, HTTPS, HTTP → HTTPS redirect, caching |
+| Amazon S3 | Private storage for `index.html` + `pictures/` (read only by CloudFront) |
+| Amazon CloudFront | CDN, HTTPS, HTTP → HTTPS redirect, caching, Origin Access Control to S3 |
 | AWS Certificate Manager | TLS certificate for `estherquispe.click` |
 | Amazon Route 53 | DNS for the domain |
 | AWS IAM (OIDC provider + role) | Keyless deployments from GitHub Actions |
@@ -46,7 +47,7 @@ All resources live in `us-east-1` and are managed with Terraform.
 ├── infrastructure/
 │   ├── docs/Diagram.jpg                   # Architecture diagram
 │   └── modules/
-│       ├── s3/                            # Bucket, website config, public read policy
+│       ├── s3/                            # Private bucket, CloudFront-only (OAC) policy
 │       ├── iam/                           # GitHub OIDC trust + deploy role
 │       └── dns/                           # Route 53, ACM certificate, CloudFront
 ├── architecture.drawio                    # Editable architecture diagram
@@ -132,7 +133,6 @@ Edit the CSS variables in the `:root` block at the top of the `<style>` section:
 ## Limitations
 
 - The contact form is a demo and does not send real emails. To make it functional, connect it to a backend service or a form provider (e.g., Formspree, Netlify Forms).
-- CloudFront caches pages for up to 1 hour, and the workflow does not invalidate the cache yet, so a new deploy can take up to an hour to show.
 
 ## Technologies
 

@@ -16,3 +16,9 @@ variable "domain_name" {
   default     = "estherquispe.click"
 }
 
+
+variable "cloudfront_distribution_id" {
+  description = "ID of the CloudFront distribution allowed to read the bucket (output of the dns module)"
+  type        = string
+  default     = "ERD1C4KXWTGT8"
+}

@@ -27,3 +27,9 @@ variable "role_name" {
   type        = string
   default     = "github-actions-website-deploy"
 }
+
+variable "cloudfront_distribution_id" {
+  description = "ID of the CloudFront distribution the deploy role can invalidate (output of the dns module)"
+  type        = string
+  default     = "ERD1C4KXWTGT8"
+}

@@ -14,6 +14,7 @@ permissions:
 env:
   AWS_REGION: us-east-1
   S3_BUCKET: estherquispe.click
+  CLOUDFRONT_DISTRIBUTION_ID: ERD1C4KXWTGT8
 
 jobs:
   deploy:
@@ -38,6 +39,10 @@ jobs:
             --content-type "text/html; charset=utf-8" \
             --cache-control "public, max-age=300"
 
-      - name: Invalidate CloudFront (if applicable)
+      # Clear the CloudFront cache for index.html so the new version is
+      # served right away instead of after the cache TTL (up to 1 hour).
+      - name: Invalidate CloudFront cache
         run: |
-          echo "No CloudFront configured; S3 website hosting serves directly."
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ env.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/index.html" "/"

@@ -8,3 +8,8 @@ output "acm_certificate_status" {
   value       = aws_acm_certificate.site.status
 }
 
+
+output "cloudfront_distribution_id" {
+  description = "ID of the CloudFront distribution (used by the deploy workflow to invalidate the cache)"
+  value       = aws_cloudfront_distribution.site.id
+}

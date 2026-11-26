@@ -10,14 +10,8 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
-variable "s3_website_endpoint" {
-  description = "S3 website endpoint (from s3 module output)"
+variable "s3_bucket_regional_domain_name" {
+  description = "Regional domain name of the S3 bucket (from s3 module output)"
   type        = string
-  default     = "estherquispe.click.s3-website-us-east-1.amazonaws.com"
-}
-
-variable "s3_hosted_zone_id" {
-  description = "Route 53 hosted zone ID of the S3 website endpoint"
-  type        = string
-  default     = "Z3AQBSTGFYJSTF"
+  default     = "estherquispe.click.s3.us-east-1.amazonaws.com"
 }
