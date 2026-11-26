@@ -1,5 +1,3 @@
-data "aws_caller_identity" "current" {}
-
 # S3 bucket (private: only CloudFront can read it, through Origin Access Control)
 resource "aws_s3_bucket" "site" {
   bucket = var.bucket_name
@@ -29,7 +27,7 @@ resource "aws_s3_bucket_policy" "site" {
       Resource  = "${aws_s3_bucket.site.arn}/*"
       Condition = {
         StringEquals = {
-          "AWS:SourceArn" = "arn:aws:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/${var.cloudfront_distribution_id}"
+          "AWS:SourceArn" = var.cloudfront_distribution_arn
         }
       }
     }]

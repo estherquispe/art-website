@@ -43,17 +43,37 @@ All resources live in `us-east-1` and are managed with Terraform.
 ├── .github/workflows/deploy-website.yml   # CI/CD: upload index.html to S3
 ├── website/
 │   ├── index.html                         # The complete website (HTML + CSS + JS)
-│   └── Dockerfile                         # Run the site locally with Docker
+│   ├── Dockerfile                         # Run the site locally with Docker
+│   └── nginx.conf                         # Local nginx config (pictures/ from mount or live site)
 ├── infrastructure/
 │   ├── docs/Diagram.jpg                   # Architecture diagram
-│   └── modules/
-│       ├── s3/                            # Private bucket, CloudFront-only (OAC) policy
-│       ├── iam/                           # GitHub OIDC trust + deploy role
-│       └── dns/                           # Route 53, ACM certificate, CloudFront
+│   └── terraform/
+│       ├── bootstrap/                     # One-time: S3 bucket for the Terraform state
+│       ├── environments/
+│       │   ├── dev/                       # The live site: uses the 3 modules (run Terraform here)
+│       │   └── prod/                      # Reserved for a future production environment
+│       └── modules/
+│           ├── s3/                        # Private bucket, CloudFront-only (OAC) policy
+│           ├── iam/                       # GitHub OIDC trust + deploy role
+│           └── dns/                       # Route 53, ACM certificate, CloudFront
 ├── architecture.drawio                    # Editable architecture diagram
-├── DEPLOYMENT.md                          # Manual deployment guide
 └── README.md
 ```
+
+## Infrastructure (Terraform)
+
+All the AWS resources are defined in `infrastructure/terraform/environments/dev`, which uses the `s3`, `dns` and `iam` modules. The modules pass values to each other (for example, the CloudFront distribution ARN goes into the bucket policy), so there are no IDs to copy by hand.
+
+The Terraform state is stored in the S3 bucket `art-website-tfstate-estherquispe`, with versioning and native S3 locking. That bucket is created once from `infrastructure/terraform/bootstrap`.
+
+```bash
+cd infrastructure/terraform/environments/dev
+terraform init      # first time only
+terraform plan      # review the changes
+terraform apply     # apply them
+```
+
+All resources are tagged `Project = art-website`, `Environment = dev`, `ManagedBy = terraform` (set once in `version.tf`).
 
 ## How to view locally
 
@@ -75,6 +95,14 @@ docker run -d -p 8080:80 plastic-artist-site
 ```
 
 Then open http://localhost:8080 in your browser.
+
+The images are not in this repo (they live only in S3). By default, the container gets them from the live site (https://estherquispe.click). To work offline, or to test new images before uploading them, put them in `website/pictures/` (ignored by git) and mount the folder:
+
+```bash
+docker run -d -p 8080:80 -v "$PWD/pictures:/usr/share/nginx/html/pictures:ro" plastic-artist-site
+```
+
+A local image is used when it exists; any image that is missing locally still comes from the live site.
 
 Stop the container:
 

@@ -1,5 +1,3 @@
-data "aws_caller_identity" "current" {}
-
 # Reference the existing GitHub Actions OIDC provider (created once per account)
 data "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
@@ -23,18 +21,12 @@ resource "aws_iam_role" "deploy" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_org}@9056027/${var.github_repo}@*:ref:refs/heads/main"
+            "token.actions.githubusercontent.com:sub" = "repo:${var.github_org}@${var.github_owner_id}/${var.github_repo}@*:ref:refs/heads/${var.github_branch}"
           }
         }
       }
     ]
   })
-
-  tags = {
-    Project     = "art-website"
-    Environment = "dev"
-    ManagedBy   = "terraform"
-  }
 }
 
 # Policy allowing uploads to the website bucket and CloudFront cache invalidation
@@ -51,17 +43,17 @@ resource "aws_iam_role_policy" "deploy" {
           "s3:PutObject",
           "s3:GetObject"
         ]
-        Resource = "arn:aws:s3:::${var.bucket_name}/*"
+        Resource = "${var.bucket_arn}/*"
       },
       {
         Effect   = "Allow"
         Action   = ["s3:ListBucket"]
-        Resource = "arn:aws:s3:::${var.bucket_name}"
+        Resource = var.bucket_arn
       },
       {
         Effect   = "Allow"
         Action   = ["cloudfront:CreateInvalidation"]
-        Resource = "arn:aws:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/${var.cloudfront_distribution_id}"
+        Resource = var.cloudfront_distribution_arn
       }
     ]
   })

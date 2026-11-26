@@ -9,6 +9,6 @@ output "bucket_arn" {
 }
 
 output "bucket_regional_domain_name" {
-  description = "Regional domain name of the bucket (CloudFront origin, input of the dns module)"
+  description = "Regional domain name of the bucket (used as the CloudFront origin)"
   value       = aws_s3_bucket.site.bucket_regional_domain_name
 }

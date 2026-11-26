@@ -1,0 +1,2 @@
+# Keep the build context small: images are mounted at run time, not copied
+pictures/

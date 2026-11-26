@@ -63,3 +63,6 @@ tmp/
 
 # Claude
 .claude/*
+
+# Local copies of the website images (they live only in S3)
+website/pictures/

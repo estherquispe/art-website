@@ -19,19 +19,13 @@ resource "aws_route53_record" "site" {
   depends_on = [aws_cloudfront_distribution.site]
 }
 
-# ACM certificate for the site (must be in us-east-1 for CloudFront/ALB)
+# ACM certificate for the site (must be in us-east-1 for CloudFront)
 resource "aws_acm_certificate" "site" {
   domain_name       = var.domain_name
   validation_method = "DNS"
 
   lifecycle {
     create_before_destroy = true
-  }
-
-  tags = {
-    Project     = "esther-portfolio"
-    Environment = "dev"
-    ManagedBy   = "terraform"
   }
 }
 
@@ -105,11 +99,5 @@ resource "aws_cloudfront_distribution" "site" {
     acm_certificate_arn      = aws_acm_certificate_validation.site.certificate_arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
-  }
-
-  tags = {
-    Project     = "esther-portfolio"
-    Environment = "dev"
-    ManagedBy   = "terraform"
   }
 }
