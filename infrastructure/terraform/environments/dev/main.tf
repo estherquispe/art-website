@@ -12,6 +12,15 @@ module "dns" {
 
   domain_name                    = var.domain_name
   s3_bucket_regional_domain_name = module.s3.bucket_regional_domain_name
+  web_acl_arn                    = var.enable_waf ? module.waf[0].web_acl_arn : null
+}
+
+# AWS WAF web ACL attached to the CloudFront distribution (only when enable_waf = true)
+module "waf" {
+  source = "../../modules/waf"
+  count  = var.enable_waf ? 1 : 0
+
+  name = "${replace(var.domain_name, ".", "-")}-web-acl"
 }
 
 # Role that GitHub Actions assumes (OIDC) to deploy the website

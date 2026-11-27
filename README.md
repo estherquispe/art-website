@@ -22,7 +22,8 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 
 1. The visitor's browser resolves `estherquispe.click` in **Route 53** (an A alias record pointing to CloudFront).
 2. **CloudFront** serves the site over HTTPS, using a TLS certificate from **AWS Certificate Manager** (DNS validated). HTTP requests are redirected to HTTPS, and responses are cached and compressed.
-3. CloudFront fetches the content from the **private S3 bucket** over HTTPS, signing each request with **Origin Access Control (OAC)**. The bucket blocks all public access, so the content can only be reached through CloudFront.
+3. Optionally, **AWS WAF** filters the requests before they reach CloudFront (see [Optional: AWS WAF](#optional-aws-waf)).
+4. CloudFront fetches the content from the **private S3 bucket** over HTTPS, signing each request with **Origin Access Control (OAC)**. The bucket blocks all public access, so the content can only be reached through CloudFront.
 
 ### AWS services
 
@@ -33,6 +34,7 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 | AWS Certificate Manager | TLS certificate for `estherquispe.click` |
 | Amazon Route 53 | DNS for the domain |
 | AWS IAM (OIDC provider + role) | Keyless deployments from GitHub Actions |
+| AWS WAF (optional) | Web ACL in front of CloudFront: IP reputation, common exploits, known bad inputs, rate limiting per IP |
 
 All resources live in `us-east-1` and are managed with Terraform.
 
@@ -50,19 +52,20 @@ All resources live in `us-east-1` and are managed with Terraform.
 │   └── terraform/
 │       ├── bootstrap/                     # One-time: S3 bucket for the Terraform state
 │       ├── environments/
-│       │   ├── dev/                       # The live site: uses the 3 modules (run Terraform here)
+│       │   ├── dev/                       # The live site: uses the modules (run Terraform here)
 │       │   └── prod/                      # Reserved for a future production environment
 │       └── modules/
 │           ├── s3/                        # Private bucket, CloudFront-only (OAC) policy
 │           ├── iam/                       # GitHub OIDC trust + deploy role
-│           └── dns/                       # Route 53, ACM certificate, CloudFront
+│           ├── dns/                       # Route 53, ACM certificate, CloudFront
+│           └── waf/                       # Optional AWS WAF web ACL for CloudFront
 ├── architecture.drawio                    # Editable architecture diagram
 └── README.md
 ```
 
 ## Infrastructure (Terraform)
 
-All the AWS resources are defined in `infrastructure/terraform/environments/dev`, which uses the `s3`, `dns` and `iam` modules. The modules pass values to each other (for example, the CloudFront distribution ARN goes into the bucket policy), so there are no IDs to copy by hand.
+All the AWS resources are defined in `infrastructure/terraform/environments/dev`, which uses the `s3`, `dns`, `iam` and (optionally) `waf` modules. The modules pass values to each other (for example, the CloudFront distribution ARN goes into the bucket policy), so there are no IDs to copy by hand.
 
 The Terraform state is stored in the S3 bucket `art-website-tfstate-estherquispe`, with versioning and native S3 locking. That bucket is created once from `infrastructure/terraform/bootstrap`.
 
@@ -74,6 +77,25 @@ terraform apply     # apply them
 ```
 
 All resources are tagged `Project = art-website`, `Environment = dev`, `ManagedBy = terraform` (set once in `version.tf`).
+
+### Optional: AWS WAF
+
+The `waf` module creates an AWS WAF web ACL (`CLOUDFRONT` scope) with four rules:
+
+| Priority | Rule | What it does |
+|----------|------|--------------|
+| 10 | `AWSManagedRulesAmazonIpReputationList` | Blocks IPs that AWS threat intelligence marks as malicious |
+| 20 | `AWSManagedRulesCommonRuleSet` | Protects against common web exploits (OWASP Top 10 style) |
+| 30 | `AWSManagedRulesKnownBadInputsRuleSet` | Blocks request patterns used to exploit known vulnerabilities (e.g. Log4j) |
+| 40 | `RateLimitPerIP` | Blocks an IP that sends more than 1000 requests in 5 minutes |
+
+It is **off by default** (`enable_waf = false`) to keep the site free to run: on pay-as-you-go pricing a web ACL with these rules costs about $9/month. To turn it on:
+
+```bash
+terraform apply -var="enable_waf=true"
+```
+
+With a CloudFront flat-rate pricing plan (including the Free plan), WAF is included at no extra cost, and the plan requires a web ACL to stay attached to the distribution.
 
 ## How to view locally
 

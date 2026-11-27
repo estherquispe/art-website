@@ -51,3 +51,9 @@ variable "deploy_role_name" {
   type        = string
   default     = "github-actions-website-deploy"
 }
+
+variable "enable_waf" {
+  description = "Create the AWS WAF web ACL and attach it to CloudFront. Off by default: on pay-as-you-go pricing it costs about $9/month ($0 on the CloudFront Free flat-rate plan)"
+  type        = bool
+  default     = false
+}
