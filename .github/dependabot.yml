@@ -1,0 +1,8 @@
+# Keeps the pinned GitHub Actions SHAs in .github/workflows up to date.
+# Dependabot opens a PR when a new version is released; nothing merges on its own.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
