@@ -21,8 +21,8 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 ### Request flow (visitor → website)
 
 1. The visitor's browser resolves `estherquispe.click` in **Route 53** (an A alias record pointing to CloudFront).
-2. **CloudFront** serves the site over HTTPS, using a TLS certificate from **AWS Certificate Manager** (DNS validated). HTTP requests are redirected to HTTPS, and responses are cached and compressed.
-3. Optionally, **AWS WAF** filters the requests before they reach CloudFront (see [Optional: AWS WAF](#optional-aws-waf)).
+2. **AWS WAF** inspects every request at the CloudFront edge. Requests that match a blocking rule get a `403`; the rest go on (see [AWS WAF](#aws-waf)).
+3. **CloudFront** serves the site over HTTPS, using a TLS certificate from **AWS Certificate Manager** (DNS validated). HTTP requests are redirected to HTTPS, and responses are cached, compressed, and sent with the AWS managed security headers policy (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy). The Content-Security-Policy is a `<meta>` tag in `index.html`, because the Free plan only allows managed response headers policies.
 4. CloudFront fetches the content from the **private S3 bucket** over HTTPS, signing each request with **Origin Access Control (OAC)**. The bucket blocks all public access, so the content can only be reached through CloudFront.
 
 ### AWS services
@@ -30,11 +30,11 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 | Service | Purpose |
 |---------|---------|
 | Amazon S3 | Private storage for `index.html` + `pictures/` (read only by CloudFront) |
-| Amazon CloudFront | CDN, HTTPS, HTTP → HTTPS redirect, caching, Origin Access Control to S3 |
+| Amazon CloudFront (Free flat-rate plan) | CDN, HTTPS, HTTP → HTTPS redirect, caching, managed security headers, Origin Access Control to S3 |
 | AWS Certificate Manager | TLS certificate for `estherquispe.click` |
 | Amazon Route 53 | DNS for the domain |
 | AWS IAM (OIDC provider + role) | Keyless deployments from GitHub Actions |
-| AWS WAF (optional) | Web ACL in front of CloudFront: IP reputation, common exploits, known bad inputs, rate limiting per IP |
+| AWS WAF | Web ACL attached to CloudFront (required by the Free plan): IP reputation, common exploits, known bad inputs, rate limiting per IP |
 
 All resources live in `us-east-1` and are managed with Terraform.
 
@@ -58,14 +58,14 @@ All resources live in `us-east-1` and are managed with Terraform.
 │           ├── s3/                        # Private bucket, CloudFront-only (OAC) policy
 │           ├── iam/                       # GitHub OIDC trust + deploy role
 │           ├── dns/                       # Route 53, ACM certificate, CloudFront
-│           └── waf/                       # Optional AWS WAF web ACL for CloudFront
+│           └── waf/                       # AWS WAF web ACL for CloudFront
 ├── architecture.drawio                    # Editable architecture diagram
 └── README.md
 ```
 
 ## Infrastructure (Terraform)
 
-All the AWS resources are defined in `infrastructure/terraform/environments/dev`, which uses the `s3`, `dns`, `iam` and (optionally) `waf` modules. The modules pass values to each other (for example, the CloudFront distribution ARN goes into the bucket policy), so there are no IDs to copy by hand.
+All the AWS resources are defined in `infrastructure/terraform/environments/dev`, which uses the `s3`, `dns`, `iam` and `waf` modules. The modules pass values to each other (for example, the CloudFront distribution ARN goes into the bucket policy), so there are no IDs to copy by hand.
 
 The Terraform state is stored in the S3 bucket `art-website-tfstate-estherquispe`, with versioning and native S3 locking. That bucket is created once from `infrastructure/terraform/bootstrap`.
 
@@ -78,9 +78,9 @@ terraform apply     # apply them
 
 All resources are tagged `Project = art-website`, `Environment = dev`, `ManagedBy = terraform` (set once in `version.tf`).
 
-### Optional: AWS WAF
+### AWS WAF
 
-The `waf` module creates an AWS WAF web ACL (`CLOUDFRONT` scope) with four rules:
+The `waf` module manages the AWS WAF web ACL (`CLOUDFRONT` scope) attached to the distribution, with four blocking rules:
 
 | Priority | Rule | What it does |
 |----------|------|--------------|
@@ -89,13 +89,11 @@ The `waf` module creates an AWS WAF web ACL (`CLOUDFRONT` scope) with four rules
 | 30 | `AWSManagedRulesKnownBadInputsRuleSet` | Blocks request patterns used to exploit known vulnerabilities (e.g. Log4j) |
 | 40 | `RateLimitPerIP` | Blocks an IP that sends more than 1000 requests in 5 minutes |
 
-It is **off by default** (`enable_waf = false`) to keep the site free to run: on pay-as-you-go pricing a web ACL with these rules costs about $9/month. To turn it on:
+The distribution is on the **CloudFront Free flat-rate plan**. That plan includes WAF at no extra cost, allows up to 5 rules, and requires a web ACL to stay attached to the distribution. So `enable_waf` defaults to `true`.
 
-```bash
-terraform apply -var="enable_waf=true"
-```
-
-With a CloudFront flat-rate pricing plan (including the Free plan), WAF is included at no extra cost, and the plan requires a web ACL to stay attached to the distribution.
+- The web ACL `CreatedByCloudFront-fac765c6` was created by CloudFront when the distribution was subscribed to the Free plan (2026-11-30). Terraform manages it under that name (`web_acl_name`). Changing the name would replace the web ACL.
+- The Free plan subscription itself was done in the console and is not managed by Terraform (it needs AWS provider v6).
+- Only set `enable_waf = false` after switching the distribution back to pay-as-you-go. There, a web ACL with these rules costs about $9/month.
 
 ## How to view locally
 
@@ -187,6 +185,6 @@ Edit the CSS variables in the `:root` block at the top of the `<style>` section:
 ## Technologies
 
 - HTML5, CSS3 (Flexbox, Grid, CSS variables), vanilla JavaScript
-- AWS: S3, CloudFront, ACM, Route 53, IAM
+- AWS: S3, CloudFront, ACM, Route 53, IAM, WAF
 - Terraform
 - GitHub Actions
