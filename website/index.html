@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- Content Security Policy: only load content from this site. It lives here
+       (not in a CloudFront header) because the CloudFront Free plan only allows
+       AWS managed response headers policies. 'unsafe-inline' is needed for the
+       inline CSS/JS below. frame-ancestors is not allowed in a meta tag; the
+       X-Frame-Options header from CloudFront covers clickjacking instead. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Esther Quispe — Paintings</title>
   <meta name="description" content="Paintings by Esther Quispe on canvas and paper: trees, fruits, landscapes, Patagonia and flowers." />
