@@ -15,12 +15,14 @@ module "dns" {
   web_acl_arn                    = var.enable_waf ? module.waf[0].web_acl_arn : null
 }
 
-# AWS WAF web ACL attached to the CloudFront distribution (only when enable_waf = true)
+# AWS WAF web ACL attached to the CloudFront distribution (only when enable_waf = true).
+# Covered by the CloudFront Free flat-rate plan (max 5 rules), which was subscribed
+# in the console; the subscription itself is not managed by Terraform (it needs AWS provider v6).
 module "waf" {
   source = "../../modules/waf"
   count  = var.enable_waf ? 1 : 0
 
-  name = "${replace(var.domain_name, ".", "-")}-web-acl"
+  name = var.web_acl_name
 }
 
 # Role that GitHub Actions assumes (OIDC) to deploy the website

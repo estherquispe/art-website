@@ -53,7 +53,13 @@ variable "deploy_role_name" {
 }
 
 variable "enable_waf" {
-  description = "Create the AWS WAF web ACL and attach it to CloudFront. Off by default: on pay-as-you-go pricing it costs about $9/month ($0 on the CloudFront Free flat-rate plan)"
+  description = "Manage the AWS WAF web ACL attached to CloudFront. Must stay true while the distribution is on the CloudFront Free flat-rate plan (the plan requires a web ACL and covers its cost). Only set false after switching back to pay-as-you-go, where WAF costs about $9/month"
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "web_acl_name" {
+  description = "Name of the web ACL. It is the one CloudFront created when the distribution was subscribed to the Free plan (2026-11-30); changing it would replace the web ACL"
+  type        = string
+  default     = "CreatedByCloudFront-fac765c6"
 }
