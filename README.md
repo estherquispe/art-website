@@ -25,6 +25,16 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 3. **CloudFront** serves the site over HTTPS, using a TLS certificate from **AWS Certificate Manager** (DNS validated). HTTP requests are redirected to HTTPS, and responses are cached, compressed, and sent with the AWS managed security headers policy (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy). The Content-Security-Policy is a `<meta>` tag in `index.html`, because the Free plan only allows managed response headers policies.
 4. CloudFront fetches the content from the **private S3 bucket** over HTTPS, signing each request with **Origin Access Control (OAC)**. The bucket blocks all public access, so the content can only be reached through CloudFront.
 
+### Contact form flow (visitor → email)
+
+1. The contact form sends `POST /api/contact` (JSON) to the same domain. The browser adds the SHA-256 of the body in the `x-amz-content-sha256` header, which OAC needs to sign a request with a body.
+2. **AWS WAF** checks the request like any other (see [AWS WAF](#aws-waf)).
+3. **CloudFront** sends `/api/*` to the **Lambda function URL** origin, without caching (managed `CachingDisabled` and `AllViewerExceptHostHeader` policies). It signs the request with a second **OAC** (type `lambda`). The function URL uses `AWS_IAM` auth and only this distribution may invoke it, so it cannot be called directly from the internet.
+4. The **Lambda** function (Python 3.13, arm64) accepts only `POST` with `Origin: https://estherquispe.click`, validates the fields, removes control characters (no header injection) and drops messages that fill the hidden honeypot field.
+5. The function sends the message with **Amazon SES** from `contact@estherquispe.click` to the site owner, with the visitor's address as `Reply-To`. Its IAM role can only call `ses:SendEmail` with that `From` address, and write its own logs.
+6. The function logs go to **CloudWatch Logs** (14 days). It never logs the message or the visitor's address.
+7. If an email bounces, gets a complaint or is rejected, SES publishes the event to an **SNS topic**, which emails the site owner.
+
 ### AWS services
 
 | Service | Purpose |
@@ -35,6 +45,10 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 | Amazon Route 53 | DNS for the domain |
 | AWS IAM (OIDC provider + role) | Keyless deployments from GitHub Actions |
 | AWS WAF | Web ACL attached to CloudFront (required by the Free plan): IP reputation, common exploits, known bad inputs, rate limiting per IP |
+| AWS Lambda (function URL) | Contact form backend behind CloudFront (`/api/*`), only callable by the distribution (OAC + `AWS_IAM` auth) |
+| Amazon SES | Sends the contact form emails from the verified domain (DKIM, custom MAIL FROM, DMARC) |
+| Amazon SNS | Emails the site owner about SES bounces, complaints and rejects |
+| Amazon CloudWatch Logs | Contact form function logs (14 days) |
 
 All resources live in `us-east-1` and are managed with Terraform.
 
@@ -57,15 +71,17 @@ All resources live in `us-east-1` and are managed with Terraform.
 │       └── modules/
 │           ├── s3/                        # Private bucket, CloudFront-only (OAC) policy
 │           ├── iam/                       # GitHub OIDC trust + deploy role
-│           ├── dns/                       # Route 53, ACM certificate, CloudFront
-│           └── waf/                       # AWS WAF web ACL for CloudFront
+│           ├── dns/                       # Route 53, ACM certificate, CloudFront (+ /api/* to Lambda)
+│           ├── waf/                       # AWS WAF web ACL for CloudFront
+│           ├── ses/                       # SES domain identity, DNS records, configuration set, SNS topic
+│           └── contact/                   # Contact form Lambda (src/contact.py), function URL, IAM role
 ├── architecture.drawio                    # Editable architecture diagram
 └── README.md
 ```
 
 ## Infrastructure (Terraform)
 
-All the AWS resources are defined in `infrastructure/terraform/environments/dev`, which uses the `s3`, `dns`, `iam` and `waf` modules. The modules pass values to each other (for example, the CloudFront distribution ARN goes into the bucket policy), so there are no IDs to copy by hand.
+All the AWS resources are defined in `infrastructure/terraform/environments/dev`, which uses the `s3`, `dns`, `iam`, `waf`, `ses` and `contact` modules. The modules pass values to each other (for example, the CloudFront distribution ARN goes into the bucket policy), so there are no IDs to copy by hand.
 
 The Terraform state is stored in the S3 bucket `art-website-tfstate-estherquispe`, with versioning and native S3 locking. That bucket is created once from `infrastructure/terraform/bootstrap`.
 
@@ -94,6 +110,38 @@ The distribution is on the **CloudFront Free flat-rate plan**. That plan include
 - The web ACL `CreatedByCloudFront-fac765c6` was created by CloudFront when the distribution was subscribed to the Free plan (2026-11-30). Terraform manages it under that name (`web_acl_name`). Changing the name would replace the web ACL.
 - The Free plan subscription itself was done in the console and is not managed by Terraform (it needs AWS provider v6).
 - Only set `enable_waf = false` after switching the distribution back to pay-as-you-go. There, a web ACL with these rules costs about $9/month.
+
+### Amazon SES and the contact form
+
+The `ses` module sets up email for the domain, with all DNS records in the existing Route 53 zone:
+
+- **Domain identity** `estherquispe.click` with Easy DKIM (3 CNAME records, 2048-bit keys).
+- **Custom MAIL FROM** domain `mail.estherquispe.click` (MX + SPF records), so SPF aligns with the domain for DMARC.
+- **DMARC** record `_dmarc.estherquispe.click` (policy `none` by default, set with `dmarc_policy`).
+- **Configuration set** `art-website-dev`: TLS required, reputation metrics, and addresses that bounce or complain are suppressed automatically.
+- **SNS topic** `art-website-dev-events` for bounce, complaint, reject and rendering failure events, with an optional email subscription. It is not KMS encrypted on purpose: SES cannot publish to a topic that uses the AWS managed key, and the events hold no secrets.
+- **Recipient identities**: while the account is in the SES sandbox, SES only delivers to verified addresses, so the contact recipient is verified too.
+
+The `contact` module creates the Lambda function, its function URL, log group and IAM role. The `dns` module adds the Lambda origin and the `/api/*` behavior to CloudFront only when the contact form is enabled.
+
+The email addresses are personal, so they have no defaults (this repository is public). Set them in `environments/dev/terraform.tfvars`, which is ignored by git:
+
+```hcl
+contact_recipient_email = "you@example.com"   # receives the contact form messages
+notification_email      = "you@example.com"   # receives SES bounce/complaint notifications (optional)
+```
+
+After the first `terraform apply`:
+
+1. Click the verification link SES sends to the recipient address (needed while in the SES sandbox).
+2. Confirm the SNS subscription email.
+
+| Variable | Default | What it does |
+|----------|---------|--------------|
+| `enable_contact_form` | `true` | Creates the Lambda function and the `/api/*` CloudFront behavior |
+| `contact_sender_name` | `"Art website"` | Display name in the `From` header |
+| `dmarc_policy` | `"none"` | DMARC policy: `none`, `quarantine` or `reject` |
+| `contact_api_rate_limit` | `null` | Extra WAF rate rule for `/api/` only. Must stay `null` on the CloudFront Free plan (it rejects rate rules with a scope-down statement); the general `RateLimitPerIP` rule still applies |
 
 ## How to view locally
 
@@ -137,7 +185,7 @@ docker stop $(docker ps -q --filter ancestor=plastic-artist-site)
 - Gallery grid with category filters (All / Sculpture / Installation / Mixed Media).
 - Click any photo to open a full-size **lightbox** view.
 - About section with artist biography placeholder.
-- Contact form (demo — shows an alert on submit).
+- Contact form that emails the site owner (CloudFront → Lambda → Amazon SES), with a honeypot field against bots.
 - Responsive layout for mobile and desktop.
 
 ## How to customize
@@ -180,11 +228,13 @@ Edit the CSS variables in the `:root` block at the top of the `<style>` section:
 
 ## Limitations
 
-- The contact form is a demo and does not send real emails. To make it functional, connect it to a backend service or a form provider (e.g., Formspree, Netlify Forms).
+- The contact form only works on the live site (it needs CloudFront and the Lambda function). Locally, with a file or Docker, sending a message shows an error.
+- While the AWS account is in the SES sandbox, emails can only go to verified addresses, with a limit of 200 emails per day.
 
 ## Technologies
 
 - HTML5, CSS3 (Flexbox, Grid, CSS variables), vanilla JavaScript
-- AWS: S3, CloudFront, ACM, Route 53, IAM, WAF
+- AWS: S3, CloudFront, ACM, Route 53, IAM, WAF, Lambda, SES, SNS, CloudWatch Logs
+- Python (contact form Lambda)
 - Terraform
 - GitHub Actions

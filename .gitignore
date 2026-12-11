@@ -66,3 +66,6 @@ tmp/
 
 # Local copies of the website images (they live only in S3)
 website/pictures/
+
+# Lambda zip built by Terraform (archive_file)
+infrastructure/terraform/modules/contact/build/

@@ -63,3 +63,45 @@ variable "web_acl_name" {
   type        = string
   default     = "CreatedByCloudFront-fac765c6"
 }
+
+# --- Email (Amazon SES) and contact form ---
+# Personal addresses have no default on purpose (the repository is public):
+# set them in terraform.tfvars, which is git-ignored (see terraform.tfvars).
+
+variable "contact_recipient_email" {
+  description = "Address that receives the contact form messages (verified in SES while in the sandbox)"
+  type        = string
+  sensitive   = true
+}
+
+variable "notification_email" {
+  description = "Address that receives SES bounce/complaint notifications, or null for none"
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "enable_contact_form" {
+  description = "Create the contact form Lambda and serve it at /api/* through CloudFront"
+  type        = bool
+  default     = true
+}
+
+variable "contact_sender_name" {
+  description = "Display name in the From header of contact form emails"
+  type        = string
+  default     = "Art website"
+}
+
+variable "contact_api_rate_limit" {
+  description = "Requests to /api/ one IP can send in 5 minutes before WAF blocks it (minimum 10), or null for no extra rule. Must stay null on the CloudFront Free plan: it rejects rate rules with a scope-down statement (WAFFeatureNotIncludedInPricingPlanException); the general RateLimitPerIP rule still applies"
+  type        = number
+  default     = null
+  nullable    = true
+}
+
+variable "dmarc_policy" {
+  description = "DMARC policy for the domain: none, quarantine or reject"
+  type        = string
+  default     = "none"
+}

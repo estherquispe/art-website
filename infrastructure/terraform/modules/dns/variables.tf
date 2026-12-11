@@ -13,3 +13,9 @@ variable "web_acl_arn" {
   type        = string
   default     = null
 }
+
+variable "contact_api_domain" {
+  description = "Host name of the contact form Lambda function URL, served at /api/*; null to leave it out"
+  type        = string
+  default     = null
+}

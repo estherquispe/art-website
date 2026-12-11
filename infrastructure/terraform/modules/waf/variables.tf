@@ -8,3 +8,9 @@ variable "rate_limit" {
   type        = number
   default     = 1000
 }
+
+variable "api_rate_limit" {
+  description = "Maximum requests to /api/ one IP address can send in 5 minutes (minimum 10), or null for no extra rule"
+  type        = number
+  default     = null
+}

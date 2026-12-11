@@ -104,6 +104,51 @@ resource "aws_wafv2_web_acl" "site" {
     }
   }
 
+  # Stricter limit for the contact form API: blocks an IP that sends too many
+  # messages. This is the 5th rule, the most the CloudFront Free plan allows.
+  dynamic "rule" {
+    for_each = var.api_rate_limit == null ? [] : [var.api_rate_limit]
+
+    content {
+      name     = "RateLimitContactApi"
+      priority = 50
+
+      action {
+        block {}
+      }
+
+      statement {
+        rate_based_statement {
+          limit                 = rule.value
+          evaluation_window_sec = 300
+          aggregate_key_type    = "IP"
+
+          scope_down_statement {
+            byte_match_statement {
+              search_string         = "/api/"
+              positional_constraint = "STARTS_WITH"
+
+              field_to_match {
+                uri_path {}
+              }
+
+              text_transformation {
+                priority = 0
+                type     = "NONE"
+              }
+            }
+          }
+        }
+      }
+
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = "rate-limit-contact-api"
+        sampled_requests_enabled   = true
+      }
+    }
+  }
+
   visibility_config {
     cloudwatch_metrics_enabled = true
     metric_name                = var.name

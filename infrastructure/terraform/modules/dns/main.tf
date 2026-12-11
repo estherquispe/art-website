@@ -76,6 +76,29 @@ data "aws_cloudfront_response_headers_policy" "security" {
   name = "Managed-SecurityHeadersPolicy"
 }
 
+# --- Contact form API (/api/*), only when contact_api_domain is set ---
+
+# OAC for the Lambda function URL: CloudFront signs requests with SigV4, so the
+# function URL (AWS_IAM auth) only accepts calls from this distribution
+resource "aws_cloudfront_origin_access_control" "api" {
+  count = var.contact_api_domain == null ? 0 : 1
+
+  name                              = "${var.domain_name}-lambda"
+  description                       = "CloudFront access to the contact form Lambda function URL"
+  origin_access_control_origin_type = "lambda"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
+# AWS managed policies (custom ones need the Business plan or higher)
+data "aws_cloudfront_cache_policy" "caching_disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
 # CloudFront distribution in front of the private S3 bucket
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
@@ -88,6 +111,40 @@ resource "aws_cloudfront_distribution" "site" {
     domain_name              = var.s3_bucket_regional_domain_name
     origin_id                = "s3-bucket"
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
+  }
+
+  dynamic "origin" {
+    for_each = var.contact_api_domain == null ? [] : [var.contact_api_domain]
+
+    content {
+      domain_name              = origin.value
+      origin_id                = "contact-api"
+      origin_access_control_id = aws_cloudfront_origin_access_control.api[0].id
+
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "https-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
+    }
+  }
+
+  # POST /api/contact goes to the Lambda function, never cached
+  dynamic "ordered_cache_behavior" {
+    for_each = var.contact_api_domain == null ? [] : ["/api/*"]
+
+    content {
+      path_pattern               = ordered_cache_behavior.value
+      target_origin_id           = "contact-api"
+      allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+      cached_methods             = ["GET", "HEAD"]
+      cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
+      origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+      viewer_protocol_policy     = "https-only"
+      compress                   = true
+    }
   }
 
   default_cache_behavior {
