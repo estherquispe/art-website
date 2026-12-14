@@ -75,7 +75,7 @@ variable "contact_recipient_email" {
 }
 
 variable "notification_email" {
-  description = "Address that receives SES bounce/complaint notifications, or null for none"
+  description = "Address that receives SES bounce/complaint notifications, CloudWatch alarms and budget alerts, or null for none"
   type        = string
   default     = null
   sensitive   = true
@@ -104,4 +104,16 @@ variable "dmarc_policy" {
   description = "DMARC policy for the domain: none, quarantine or reject"
   type        = string
   default     = "none"
+}
+
+# --- Monitoring ---
+
+# null: the account already has a budget made in the console ("My Monthly Cost
+# Budget", $10, alerts at 85% and 100% actual and 100% forecast). Set a number
+# here only if that one is deleted, so there are never two budgets.
+variable "monthly_budget_usd" {
+  description = "Monthly AWS cost budget in USD for the whole account, or null for none. Alerts go to notification_email"
+  type        = number
+  default     = null
+  nullable    = true
 }

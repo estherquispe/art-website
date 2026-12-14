@@ -69,3 +69,15 @@ module "contact" {
   ses_configuration_set_arn   = module.ses.configuration_set_arn
   cloudfront_distribution_arn = module.dns.cloudfront_distribution_arn
 }
+
+# Email alerts: CloudWatch alarms (site 5xx errors, contact form, SES reputation)
+# and a monthly cost budget. Uptime itself is checked by an external monitor.
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  name_prefix                = "${var.project}-${var.environment}"
+  alert_email                = var.notification_email
+  cloudfront_distribution_id = module.dns.cloudfront_distribution_id
+  contact_function_name      = var.enable_contact_form ? module.contact[0].function_name : null
+  monthly_budget_usd         = var.monthly_budget_usd
+}

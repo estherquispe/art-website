@@ -8,6 +8,8 @@ A single-page portfolio website to showcase photos of a plastic artist's work, p
 
 The editable source of the diagram is [`architecture.drawio`](architecture.drawio). You can open it with [draw.io](https://app.diagrams.net) or the draw.io desktop app.
 
+The diagram only shows the services and how they connect; the sections below explain each step. The arrow colors match the flows: red for deploy, dark blue for website requests, orange for the contact form and pink for monitoring and alerts.
+
 ### Deploy flow (GitHub → AWS)
 
 1. A `git push` to `main` that changes `website/index.html` triggers the **GitHub Actions** workflow [`deploy-website.yml`](.github/workflows/deploy-website.yml).
@@ -35,6 +37,18 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 6. The function logs go to **CloudWatch Logs** (14 days). It never logs the message or the visitor's address.
 7. If an email bounces, gets a complaint or is rejected, SES publishes the event to an **SNS topic**, which emails the site owner.
 
+### Monitoring flow (alerts → site owner)
+
+1. An **external uptime monitor** (free plan of a service such as UptimeRobot or Better Stack, not managed by Terraform) requests `https://estherquispe.click` every 5 minutes and emails the site owner if the site does not answer. It checks from outside AWS, like a visitor, so it also catches DNS and certificate problems. CloudWatch alone cannot do this: CloudFront metrics only change when someone visits.
+2. **CloudWatch alarms** watch the site and the contact form:
+   - CloudFront: 5 or more server errors (5xx) in 5 minutes. The alarm counts errors instead of using a rate, because with little traffic a single error is already a high rate.
+   - Lambda: any error or throttle of the contact form function in 5 minutes.
+   - SES: bounce rate of 5% or more, or complaint rate of 0.1% or more. Above these values AWS may review the account or pause sending.
+3. Each alarm publishes to the **SNS topic** `art-website-dev-alerts`, which emails the site owner when an alarm fires and again when it goes back to OK.
+4. **AWS Budgets** emails the site owner when the monthly cost passes 85% or 100% of $10, or when the forecast passes 100%. This budget was created in the console; the Terraform `monitoring` module can create one instead (`monthly_budget_usd`).
+
+There is no Route 53 health check on purpose: its checkers would send about 1.3 million requests a month, more than the 1 million included in the CloudFront Free plan, and HTTPS checks cost extra.
+
 ### AWS services
 
 | Service | Purpose |
@@ -47,8 +61,10 @@ The editable source of the diagram is [`architecture.drawio`](architecture.drawi
 | AWS WAF | Web ACL attached to CloudFront (required by the Free plan): IP reputation, common exploits, known bad inputs, rate limiting per IP |
 | AWS Lambda (function URL) | Contact form backend behind CloudFront (`/api/*`), only callable by the distribution (OAC + `AWS_IAM` auth) |
 | Amazon SES | Sends the contact form emails from the verified domain (DKIM, custom MAIL FROM, DMARC) |
-| Amazon SNS | Emails the site owner about SES bounces, complaints and rejects |
+| Amazon SNS | Emails the site owner about SES bounces, complaints and rejects, and about CloudWatch alarms |
 | Amazon CloudWatch Logs | Contact form function logs (14 days) |
+| Amazon CloudWatch alarms | Email alerts: site server errors (5xx), contact form errors and throttles, SES bounce and complaint rates |
+| AWS Budgets | Monthly cost alert for the account |
 
 All resources live in `us-east-1` and are managed with Terraform.
 
@@ -74,7 +90,8 @@ All resources live in `us-east-1` and are managed with Terraform.
 │           ├── dns/                       # Route 53, ACM certificate, CloudFront (+ /api/* to Lambda)
 │           ├── waf/                       # AWS WAF web ACL for CloudFront
 │           ├── ses/                       # SES domain identity, DNS records, configuration set, SNS topic
-│           └── contact/                   # Contact form Lambda (src/contact.py), function URL, IAM role
+│           ├── contact/                   # Contact form Lambda (src/contact.py), function URL, IAM role
+│           └── monitoring/                # CloudWatch alarms, alerts SNS topic, monthly cost budget
 ├── architecture.drawio                    # Editable architecture diagram
 └── README.md
 ```
@@ -234,7 +251,7 @@ Edit the CSS variables in the `:root` block at the top of the `<style>` section:
 ## Technologies
 
 - HTML5, CSS3 (Flexbox, Grid, CSS variables), vanilla JavaScript
-- AWS: S3, CloudFront, ACM, Route 53, IAM, WAF, Lambda, SES, SNS, CloudWatch Logs
+- AWS: S3, CloudFront, ACM, Route 53, IAM, WAF, Lambda, SES, SNS, CloudWatch (Logs, alarms), Budgets
 - Python (contact form Lambda)
 - Terraform
 - GitHub Actions
