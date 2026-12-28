@@ -47,6 +47,12 @@
     .nav ul { list-style: none; display: flex; gap: 1.75rem; }
     .nav ul a { text-decoration: none; font-size: .8rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); transition: color .2s; }
     .nav ul a:hover { color: var(--ink); }
+    .nav ul { align-items: center; }
+    .langs { display: flex; }
+    .lang { font: inherit; font-size: .8rem; letter-spacing: .08em; background: none; border: none; color: var(--muted); padding: .35rem .5rem; cursor: pointer; }
+    .lang + .lang { border-left: 1px solid var(--line); }
+    .lang:hover { color: var(--ink); }
+    .lang[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
 
     /* Hero */
     .hero { max-width: var(--max); margin: 0 auto; padding: clamp(3rem, 8vw, 6.5rem) 1.5rem clamp(3rem, 6vw, 5rem); display: grid; grid-template-columns: .7fr 1.3fr; gap: clamp(2rem, 4vw, 4rem); align-items: center; }
@@ -136,6 +142,13 @@
       .lb-stage { padding: 4rem .75rem 1rem; }
       .lb-prev, .lb-next { top: auto; bottom: 1rem; transform: none; }
     }
+    @media (max-width: 480px) {
+      .nav { padding: 1rem; }
+      .brand { font-size: 1.05rem; }
+      .nav ul { gap: .7rem; }
+      .nav ul a { font-size: .7rem; letter-spacing: .05em; }
+      .lang { font-size: .75rem; padding: .35rem .4rem; }
+    }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -150,6 +163,10 @@
       <ul>
         <li><a href="#gallery">Gallery</a></li>
         <li><a href="#contact">Contact</a></li>
+        <li class="langs">
+          <button class="lang" type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
+          <button class="lang" type="button" data-lang="es" lang="es" aria-label="ES, Español" aria-pressed="false">ES</button>
+        </li>
       </ul>
     </nav>
   </header>
@@ -219,6 +236,95 @@
   </dialog>
 
   <script>
+    // Spanish translations: "English text": "Texto en español".
+    // The page always opens in English; the ES button switches to Spanish.
+    // If you change an English text in this page, change it here too.
+    // A text that is not in this list stays in English.
+    const spanish = {
+      "Esther Quispe — Paintings": "Esther Quispe — Pinturas",
+      "Main": "Principal",
+      "Gallery": "Galería",
+      "Contact": "Contacto",
+      "Paintings on canvas & paper": "Pinturas sobre lienzo y papel",
+      "Works of": "Obras de",
+      "Trees, fruits, flowers, landscapes and the light of Patagonia.": "Árboles, frutas, flores, paisajes y la luz de la Patagonia.",
+      "View the gallery": "Ver la galería",
+      "Get in touch": "Contacto",
+      "Trees with red leaves under a deep blue sky, acrylic painting on paper by Esther Quispe": "Árboles de hojas rojas bajo un cielo azul intenso, pintura acrílica sobre papel de Esther Quispe",
+      // Medium: the size after the comma is kept as it is
+      "Featured — Acrylic on paper": "Obra destacada — Acrílico sobre papel",
+      "Featured — Acrylic on canvas": "Obra destacada — Acrílico sobre lienzo",
+      "Acrylic on paper": "Acrílico sobre papel",
+      "Acrylic on canvas": "Acrílico sobre lienzo",
+      "Oil on paper": "Óleo sobre papel",
+      "Oil on canvas": "Óleo sobre lienzo",
+      // Collections
+      "Filter by collection": "Filtrar por colección",
+      "All": "Todas",
+      "Canvas": "Lienzo",
+      "Trees": "Árboles",
+      "Fruits": "Frutas",
+      "Landscapes": "Paisajes",
+      "Patagonia": "Patagonia",
+      "Flowers": "Flores",
+      // Large view
+      "Artwork viewer": "Visor de obras",
+      "Close": "Cerrar",
+      "Previous work": "Obra anterior",
+      "Next work": "Obra siguiente",
+      // Contact form
+      "Have a question about a work? Send me a message.": "¿Tenés alguna pregunta sobre una obra? Enviame un mensaje.",
+      "Name": "Nombre",
+      "Email": "Correo electrónico",
+      "Message": "Mensaje",
+      "Send message": "Enviar mensaje",
+      "Sending…": "Enviando…",
+      "Thank you! Your message was sent.": "¡Gracias! Tu mensaje fue enviado.",
+      "Too many messages. Please try again later.": "Demasiados mensajes. Intentá de nuevo más tarde.",
+      "The message could not be sent. Please try again later.": "No se pudo enviar el mensaje. Intentá de nuevo más tarde.",
+      "The message could not be sent. Please check your connection.": "No se pudo enviar el mensaje. Revisá tu conexión.",
+      "Please enter your name (up to 100 characters).": "Escribí tu nombre (hasta 100 caracteres).",
+      "Please enter a valid email address.": "Escribí un correo electrónico válido.",
+      "Please enter a message (up to 5000 characters).": "Escribí un mensaje (hasta 5000 caracteres).",
+      "Invalid request": "Solicitud no válida",
+      // Footer
+      "This website is built on AWS Cloud ·": "Este sitio web está construido en AWS Cloud ·",
+      "Back to top ↑": "Volver arriba ↑",
+    };
+
+    let lang = "en";
+    function tr(text) {
+      if (lang !== "es") return text;
+      if (spanish[text]) return spanish[text];
+      const comma = text.indexOf(",");
+      const medium = comma > 0 && spanish[text.slice(0, comma)];
+      return medium ? medium + text.slice(comma) : text;
+    }
+
+    // Each entry writes one text in the current language; all run again on a switch
+    const writers = [];
+    function live(write) { writers.push(write); write(); }
+
+    // Texts written in the HTML above
+    live(() => { document.title = tr("Esther Quispe — Paintings"); });
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode, original = node.nodeValue, text = original.trim();
+      if (text && node.parentElement.tagName !== "SCRIPT") live(() => { node.nodeValue = original.replace(text, () => tr(text)); });
+    }
+    ["aria-label", "alt"].forEach(attr => document.querySelectorAll("body [" + attr + "]").forEach(el => {
+      const text = el.getAttribute(attr);
+      if (text) live(() => el.setAttribute(attr, tr(text)));
+    }));
+
+    const langButtons = document.querySelectorAll(".lang");
+    langButtons.forEach(b => b.addEventListener("click", () => {
+      lang = b.dataset.lang;
+      document.documentElement.lang = lang;
+      langButtons.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      writers.forEach(write => write());
+    }));
+
     // To add a title to a work, change a file name string into an object:
     //   { file: "20261105_094441.jpg", title: "Morning light" }
     // "details" applies to the whole collection. For a work that is different, add its own:
@@ -243,7 +349,11 @@
     let current = "All";
 
     function visibleWorks() { return works.filter(w => w.el.isConnected && !w.el.classList.contains("hidden")); }
-    function updateCount() { const n = visibleWorks().length; count.textContent = n + (n === 1 ? " work" : " works"); }
+    function updateCount() { const n = visibleWorks().length; count.textContent = n + (lang === "es" ? (n === 1 ? " obra" : " obras") : (n === 1 ? " work" : " works")); }
+    function describe(w) {
+      if (w.title) return tr(w.title) + " — " + tr(w.cat);
+      return lang === "es" ? tr(w.cat) + ": pintura " + w.n + " de Esther Quispe" : w.cat + " painting " + w.n + " by Esther Quispe";
+    }
 
     // Build the gallery with DOM methods (no innerHTML)
     works.forEach(w => {
@@ -251,23 +361,23 @@
       fig.className = "work";
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.setAttribute("aria-label", "Open " + (w.title || w.cat + " work " + w.n));
+      live(() => btn.setAttribute("aria-label", (lang === "es" ? "Abrir " : "Open ") + describe(w)));
       const img = document.createElement("img");
       img.src = w.img;
-      img.alt = w.title ? w.title + " — " + w.cat : w.cat + " painting " + w.n + " by Esther Quispe";
+      live(() => { img.alt = describe(w); });
       img.loading = "lazy";
       img.decoding = "async";
       img.addEventListener("load", () => img.classList.add("loaded"));
       img.addEventListener("error", () => { fig.remove(); updateCount(); });
       const tag = document.createElement("span");
       tag.className = "tag";
-      tag.textContent = w.title || w.cat;
+      live(() => { tag.textContent = tr(w.title || w.cat); });
       btn.append(img, tag);
       btn.addEventListener("click", () => openLightbox(w));
       fig.append(btn);
       if (w.details) {
         const cap = document.createElement("figcaption");
-        cap.textContent = w.details;
+        live(() => { cap.textContent = tr(w.details); });
         fig.append(cap);
       }
       grid.append(fig);
@@ -282,7 +392,7 @@
       b.setAttribute("aria-pressed", String(name === current));
       const n = name === "All" ? works.length : works.filter(w => w.cat === name).length;
       const label = document.createElement("span");
-      label.textContent = name;
+      live(() => { label.textContent = tr(name); });
       const num = document.createElement("span");
       num.className = "n";
       num.textContent = n;
@@ -295,7 +405,7 @@
       });
       filters.append(b);
     });
-    updateCount();
+    live(updateCount);
 
     // Lightbox with keyboard and swipe support
     const lb = document.getElementById("lightbox");
@@ -309,8 +419,8 @@
       index = (i + list.length) % list.length;
       const w = list[index];
       lbImg.src = w.img;
-      lbImg.alt = w.title || w.cat + " painting " + w.n;
-      lbCaption.textContent = (w.title ? w.title + " · " : "") + w.cat + " · " + (w.details ? w.details + " · " : "") + (index + 1) + " / " + list.length;
+      lbImg.alt = describe(w);
+      lbCaption.textContent = (w.title ? tr(w.title) + " · " : "") + tr(w.cat) + " · " + (w.details ? tr(w.details) + " · " : "") + (index + 1) + " / " + list.length;
     }
     function openLightbox(w) { show(visibleWorks().indexOf(w)); lb.showModal(); }
     document.getElementById("lb-close").addEventListener("click", () => lb.close());
@@ -335,8 +445,11 @@
     // SHA-256 of the request body in the x-amz-content-sha256 header.
     const form = document.getElementById("contact-form");
     const statusEl = document.getElementById("form-status");
+    let statusText = "";
+    live(() => { statusEl.textContent = tr(statusText); });
     function setStatus(text, isError) {
-      statusEl.textContent = text;
+      statusText = text;
+      statusEl.textContent = tr(text);
       statusEl.classList.toggle("error", Boolean(isError));
     }
     async function sha256Hex(text) {
