@@ -49,9 +49,11 @@
     .nav ul a:hover { color: var(--ink); }
     .nav ul { align-items: center; }
     .langs { display: flex; }
-    .lang { font: inherit; font-size: .8rem; letter-spacing: .08em; background: none; border: none; color: var(--muted); padding: .35rem .5rem; cursor: pointer; }
+    .lang { display: flex; align-items: center; gap: .4rem; font: inherit; font-size: .8rem; letter-spacing: .08em; background: none; border: none; color: var(--muted); padding: .35rem .5rem; cursor: pointer; }
     .lang + .lang { border-left: 1px solid var(--line); }
     .lang:hover { color: var(--ink); }
+    .flag { width: 1.35rem; height: .9rem; border-radius: 2px; box-shadow: 0 0 0 1px rgba(28, 26, 23, .15); opacity: .55; transition: opacity .2s; }
+    .lang:hover .flag, .lang[aria-pressed="true"] .flag { opacity: 1; }
     .lang[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
 
     /* Hero */
@@ -147,7 +149,7 @@
       .brand { font-size: 1.05rem; }
       .nav ul { gap: .7rem; }
       .nav ul a { font-size: .7rem; letter-spacing: .05em; }
-      .lang { font-size: .75rem; padding: .35rem .4rem; }
+      .lang { flex-direction: column; gap: .2rem; font-size: .7rem; line-height: 1.2; padding: .2rem .4rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -164,8 +166,8 @@
         <li><a href="#gallery">Gallery</a></li>
         <li><a href="#contact">Contact</a></li>
         <li class="langs">
-          <button class="lang" type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
-          <button class="lang" type="button" data-lang="es" lang="es" aria-label="ES, Español" aria-pressed="false">ES</button>
+          <button class="lang" type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true"><svg class="flag" viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v40H0z"/><path stroke="#b22234" stroke-width="3.08" d="M0 1.54h60M0 7.69h60M0 13.85h60M0 20.00h60M0 26.16h60M0 32.31h60M0 38.46h60"/><path fill="#3c3b6e" d="M0 0h27v21.5H0z"/><path fill="#fff" d="M3 3h2v2h-2zM9 3h2v2h-2zM15 3h2v2h-2zM21 3h2v2h-2zM3 9h2v2h-2zM9 9h2v2h-2zM15 9h2v2h-2zM21 9h2v2h-2zM3 15h2v2h-2zM9 15h2v2h-2zM15 15h2v2h-2zM21 15h2v2h-2z"/></svg>EN</button>
+          <button class="lang" type="button" data-lang="es" lang="es" aria-label="ES, Español" aria-pressed="false"><svg class="flag" viewBox="0 0 60 40" aria-hidden="true"><path fill="#74acdf" d="M0 0h60v40H0z"/><path fill="#fff" d="M0 13.3h60v13.4H0z"/><circle cx="30" cy="20" r="4.5" fill="#f6b40e"/></svg>ES</button>
         </li>
       </ul>
     </nav>
