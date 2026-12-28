@@ -97,6 +97,8 @@
     .work .tag { position: absolute; left: .75rem; bottom: .75rem; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: rgba(28, 26, 23, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding: .3rem .65rem; border-radius: 999px; opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
     .work button:hover .tag, .work button:focus-visible .tag { opacity: 1; transform: none; }
     .work figcaption { margin-top: .5rem; font-size: .8rem; color: var(--muted); }
+    .sold { display: flex; align-items: center; gap: .4rem; margin-top: .15rem; font-size: .8rem; font-weight: 600; }
+    .sold::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: #c62828; }
     .work.hidden { display: none; }
 
     /* Reveal on scroll */
@@ -260,6 +262,7 @@
       "Acrylic on canvas": "Acrílico sobre lienzo",
       "Oil on paper": "Óleo sobre papel",
       "Oil on canvas": "Óleo sobre lienzo",
+      "Sold": "Vendida",
       // Collections
       "Filter by collection": "Filtrar por colección",
       "All": "Todas",
@@ -331,8 +334,10 @@
     //   { file: "20261105_094441.jpg", title: "Morning light" }
     // "details" applies to the whole collection. For a work that is different, add its own:
     //   { file: "20261105_094441.jpg", details: "Oil on canvas, 30 × 40 cm" }
+    // For a sold work, add sold: true
+    //   { file: "20261105_094441.jpg", sold: true }
     const collections = [
-      { name: "Canvas",     path: "pictures/canvas/",           details: "Acrylic on canvas, 10 × 10 cm", files: [{ file: "canvas100x80-autum-trees.jpg", details: "Acrylic on canvas, 80 × 100 cm" }, "20261105_094441.jpg", "20261105_094449.jpg", "20261105_094456.jpg", "20261105_094503.jpg", "20261105_094522.jpg"] },
+      { name: "Canvas",     path: "pictures/canvas/",           details: "Acrylic on canvas, 10 × 10 cm", files: [{ file: "canvas100x80-autum-trees.jpg", details: "Acrylic on canvas, 80 × 100 cm", sold: true }, "20261105_094441.jpg", "20261105_094449.jpg", "20261105_094456.jpg", "20261105_094503.jpg", "20261105_094522.jpg"] },
       { name: "Trees",      path: "pictures/paper/Trees/",      details: "Acrylic on paper, A4", files: ["20261220_174750.jpg", "20261220_174731_bis.jpg", "20261102_181146.jpg", "20261102_181210.jpg", "20261102_181301.jpg", "20261102_182016.jpg", "20261102_182053.jpg"] },
       { name: "Fruits",     path: "pictures/paper/Fruits/",     details: "Acrylic on paper, A4", files: ["20261102_175824.jpg", "20261102_180052.jpg", "20261102_180221.jpg", "20261102_180244.jpg", "20261102_182559.jpg"] },
       { name: "Landscapes", path: "pictures/paper/Landscapes/", details: "Acrylic on paper, A4", files: ["20261102_180322.jpg", "20261102_180811.jpg", "20261102_181357.jpg", "20261102_181510.jpg", "20261102_182530.jpg"] },
@@ -342,7 +347,7 @@
 
     const works = collections.flatMap(c => c.files.map((f, i) => {
       const entry = typeof f === "string" ? { file: f } : f;
-      return { cat: c.name, img: c.path + entry.file, title: entry.title || "", details: entry.details || c.details || "", n: i + 1, total: c.files.length };
+      return { cat: c.name, img: c.path + entry.file, title: entry.title || "", details: entry.details || c.details || "", sold: Boolean(entry.sold), n: i + 1, total: c.files.length };
     }));
 
     const grid = document.getElementById("gallery-grid");
@@ -381,6 +386,12 @@
         const cap = document.createElement("figcaption");
         live(() => { cap.textContent = tr(w.details); });
         fig.append(cap);
+      }
+      if (w.sold) {
+        const sold = document.createElement("p");
+        sold.className = "sold";
+        live(() => { sold.textContent = tr("Sold"); });
+        fig.append(sold);
       }
       grid.append(fig);
       w.el = fig;
@@ -422,7 +433,7 @@
       const w = list[index];
       lbImg.src = w.img;
       lbImg.alt = describe(w);
-      lbCaption.textContent = (w.title ? tr(w.title) + " · " : "") + tr(w.cat) + " · " + (w.details ? tr(w.details) + " · " : "") + (index + 1) + " / " + list.length;
+      lbCaption.textContent = (w.title ? tr(w.title) + " · " : "") + tr(w.cat) + " · " + (w.details ? tr(w.details) + " · " : "") + (w.sold ? tr("Sold") + " · " : "") + (index + 1) + " / " + list.length;
     }
     function openLightbox(w) { show(visibleWorks().indexOf(w)); lb.showModal(); }
     document.getElementById("lb-close").addEventListener("click", () => lb.close());
